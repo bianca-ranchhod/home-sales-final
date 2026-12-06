@@ -12,9 +12,11 @@
       --ink: #1f2328;
       --muted: #59606a;
       --bg: #fafaf8;
+      --panel: #ffffff;
       --rule: #d8d6d0;
       --bar: #4a7c99;
       --bar-top: #b5532b;
+      --bar-neg: #8a8f98;
       --link: #2f6585;
     }
     @media (prefers-color-scheme: dark) {
@@ -22,9 +24,11 @@
         --ink: #e8e6e1;
         --muted: #a9adb3;
         --bg: #16171a;
+        --panel: #22242a;
         --rule: #3a3d44;
         --bar: #6a9fba;
         --bar-top: #e08a5e;
+        --bar-neg: #9aa0a8;
         --link: #8fc2dc;
       }
     }
@@ -32,9 +36,11 @@
       --ink: #e8e6e1;
       --muted: #a9adb3;
       --bg: #16171a;
+      --panel: #22242a;
       --rule: #3a3d44;
       --bar: #6a9fba;
       --bar-top: #e08a5e;
+      --bar-neg: #9aa0a8;
       --link: #8fc2dc;
     }
 
@@ -56,6 +62,20 @@
     .muted { color: var(--muted); }
     section { border-top: 1px solid var(--rule); padding: 1.5rem 0; }
     .answer { font-size: 1.15rem; font-weight: 600; margin: 0.25rem 0 0.5rem; }
+    .message { color: var(--muted); font-style: italic; }
+
+    .controls { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; align-items: flex-end; margin: 0.75rem 0 0.25rem; }
+    .controls label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.9rem; color: var(--muted); }
+    .controls input, .controls select {
+      font: inherit;
+      color: var(--ink);
+      background: var(--panel);
+      border: 1px solid var(--rule);
+      border-radius: 4px;
+      padding: 0.35rem 0.5rem;
+      min-width: 9rem;
+      max-width: 100%;
+    }
 
     .bars { list-style: none; margin: 1rem 0 0; padding: 0; }
     .bar-row {
@@ -75,9 +95,10 @@
     }
     .fill { height: 100%; background: var(--bar); border-radius: 2px; }
     .fill.top { background: var(--bar-top); }
-    .bar-value { font-variant-numeric: tabular-nums; color: var(--muted); }
+    .fill.neg { background: var(--bar-neg); }
+    .bar-value { font-variant-numeric: tabular-nums; color: var(--muted); overflow-wrap: anywhere; }
     @media (min-width: 40rem) {
-      .bar-row { grid-template-columns: 11rem 1fr 11rem; align-items: center; }
+      .bar-row { grid-template-columns: 11rem 1fr 13rem; align-items: center; }
       .bar-value { text-align: right; }
     }
 
@@ -99,19 +120,19 @@
       <p id="status" role="status"></p>
     </header>
 
-    <section id="rules" hidden>
+    <section id="rules" class="q" hidden>
       <h2>How the data is counted</h2>
       <p id="rules-text"></p>
     </section>
 
-    <section id="q1" hidden>
+    <section id="q1" class="q" hidden>
       <h2>Q1. Which city has the highest median sale price?</h2>
       <p id="q1-answer" class="answer"></p>
       <p id="q1-note" class="muted"></p>
       <ol id="q1-chart" class="bars" aria-label="Median sale price by city, highest first"></ol>
     </section>
 
-    <section id="q2" hidden>
+    <section id="q2" class="q" hidden>
       <h2>Q2. Using all rows, which city's mean sale price is furthest above its median?</h2>
       <p id="q2-answer" class="answer"></p>
       <p id="q2-explain"></p>
@@ -133,6 +154,109 @@
         </table>
       </div>
     </section>
+
+    <section id="q3" class="q" hidden>
+      <h2>Q3. How do the cities rank by mean sale price, with all rows and with valid prices only?</h2>
+      <p id="q3-answer" class="answer"></p>
+      <p id="q3-note" class="muted"></p>
+      <div class="table-wrap">
+        <table id="q3-table">
+          <thead>
+            <tr>
+              <th scope="col">City</th>
+              <th scope="col">Sales, all rows</th>
+              <th scope="col">Mean, all rows</th>
+              <th scope="col">Rank, all rows</th>
+              <th scope="col">Sales, valid</th>
+              <th scope="col">Mean, valid</th>
+              <th scope="col">Rank, valid</th>
+              <th scope="col">Places moved</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="q4" class="q" hidden>
+      <h2>Q4. How did each campus area's median sale price change from 2024 to 2025?</h2>
+      <p id="q4-answer" class="answer"></p>
+      <p id="q4-note" class="muted"></p>
+      <ol id="q4-chart" class="bars" aria-label="Percent change in median sale price, 2024 to 2025, by campus area"></ol>
+    </section>
+
+    <section id="q5" class="q" hidden>
+      <h2>Q5. What is the median days on market in each campus area?</h2>
+      <p id="q5-answer" class="answer"></p>
+      <p id="q5-note" class="muted"></p>
+      <ol id="q5-chart" class="bars" aria-label="Median days on market by campus area, slowest first"></ol>
+    </section>
+
+    <section id="q6" class="q" hidden>
+      <h2>Q6. What is total annual property tax as a percent of total sale price in each campus area?</h2>
+      <p id="q6-answer" class="answer"></p>
+      <p id="q6-note" class="muted"></p>
+      <ol id="q6-chart" class="bars" aria-label="Annual property tax as a percent of sale price, by campus area, highest first"></ol>
+    </section>
+
+    <section id="q7" class="q" hidden>
+      <h2>Q7. For a chosen number of bedrooms, which city has the lowest median sale price?</h2>
+      <form class="controls" onsubmit="return false">
+        <label>Bedrooms (exactly)
+          <input id="q7-beds" type="number" min="0" max="40" step="1" value="3">
+        </label>
+      </form>
+      <p id="q7-answer" class="answer"></p>
+      <p id="q7-note" class="muted"></p>
+      <ol id="q7-chart" class="bars" aria-label="Median sale price by city for the chosen bedroom count, lowest first"></ol>
+    </section>
+
+    <section id="q8" class="q" hidden>
+      <h2>Q8. For a chosen price range, which city has the shortest median days on market?</h2>
+      <form class="controls" onsubmit="return false">
+        <label>Lowest price
+          <input id="q8-min" type="number" min="0" step="1000" value="250000">
+        </label>
+        <label>Highest price
+          <input id="q8-max" type="number" min="0" step="1000" value="500000">
+        </label>
+      </form>
+      <p id="q8-answer" class="answer"></p>
+      <p id="q8-note" class="muted"></p>
+      <ol id="q8-chart" class="bars" aria-label="Median days on market by city for the chosen price range, shortest first"></ol>
+    </section>
+
+    <section id="q9" class="q" hidden>
+      <h2>Q9. How many sales were recorded in each month of a chosen city and year?</h2>
+      <form class="controls" onsubmit="return false">
+        <label>City
+          <select id="q9-city"></select>
+        </label>
+        <label>Year of sale
+          <select id="q9-year"></select>
+        </label>
+      </form>
+      <p id="q9-answer" class="answer"></p>
+      <p id="q9-note" class="muted"></p>
+      <ol id="q9-chart" class="bars" aria-label="Sales by month for the chosen city and year"></ol>
+    </section>
+
+    <section id="q10" class="q" hidden>
+      <h2>Q10. For a chosen campus area, budget and bedroom minimum, how far from campus are the matching homes?</h2>
+      <form class="controls" onsubmit="return false">
+        <label>Campus area
+          <select id="q10-campus"></select>
+        </label>
+        <label>Maximum budget
+          <input id="q10-budget" type="number" min="0" step="5000" value="600000">
+        </label>
+        <label>Minimum bedrooms
+          <input id="q10-beds" type="number" min="0" max="40" step="1" value="3">
+        </label>
+      </form>
+      <p id="q10-answer" class="answer"></p>
+      <p id="q10-note" class="muted"></p>
+    </section>
   </div>
 
   <div class="wrap">
@@ -150,6 +274,8 @@
     var MAX_VALID_PRICE = 5000000;
     var BIG_SALE = 1000000;
     var VERY_BIG_SALE = 5000000;
+    var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June',
+                  'July', 'August', 'September', 'October', 'November', 'December'];
 
     var moneyFmt = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
     var countFmt = new Intl.NumberFormat('en-US');
@@ -157,6 +283,56 @@
     function money(n) { return moneyFmt.format(Math.round(n)); }
     function count(n) { return countFmt.format(n); }
     function pct(n) { return n.toFixed(1) + '%'; }
+    function pct2(n) { return n.toFixed(2) + '%'; }
+    function signedPct(n) { return (n > 0 ? '+' : '') + n.toFixed(1) + '%'; }
+    function days(n) { return (n % 1 === 0 ? n.toFixed(0) : n.toFixed(1)); }
+    function miles(n) { return String(Number(n.toFixed(2))); }
+    function ordinal(n) {
+      var s = ['th', 'st', 'nd', 'rd'];
+      var v = n % 100;
+      return n + (s[(v - 20) % 10] || s[v] || 'th');
+    }
+    function isValidPrice(p) { return p >= MIN_VALID_PRICE && p <= MAX_VALID_PRICE; }
+    function byText(a, b) { return a < b ? -1 : a > b ? 1 : 0; }
+
+    // Joins names as "A", "A and B", or "A, B and C".
+    function joinNames(list) {
+      if (list.length <= 1) { return list.join(''); }
+      return list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1];
+    }
+
+    function medianOf(values) {
+      var s = values.slice().sort(function (a, b) { return a - b; });
+      var n = s.length;
+      if (n === 0) { return NaN; }
+      return n % 2 === 1 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2;
+    }
+
+    function meanOf(values) {
+      var total = 0;
+      for (var i = 0; i < values.length; i++) { total += values[i]; }
+      return total / values.length;
+    }
+
+    function groupBy(items, keyOf) {
+      var groups = new Map();
+      items.forEach(function (it) {
+        var k = keyOf(it);
+        if (!groups.has(k)) { groups.set(k, []); }
+        groups.get(k).push(it);
+      });
+      return groups;
+    }
+
+    // Returns the rows that share the lowest (or highest) value of the given key.
+    function extremes(rows, key, wantHighest) {
+      if (rows.length === 0) { return []; }
+      var best = rows[0][key];
+      rows.forEach(function (r) {
+        if (wantHighest ? r[key] > best : r[key] < best) { best = r[key]; }
+      });
+      return rows.filter(function (r) { return r[key] === best; });
+    }
 
     // Splits CSV text into rows of fields. Handles quoted fields, "" escapes and line breaks inside quotes.
     function parseCSV(text) {
@@ -194,62 +370,59 @@
       return rows;
     }
 
-    function readSales(text) {
-      var rows = parseCSV(text.replace(/^﻿/, ''));
-      var header = rows[0].map(function (h) { return h.trim(); });
+    function toNumber(raw) {
+      var t = raw.trim();
+      return t === '' ? NaN : Number(t);
+    }
+
+    function readRows(text) {
+      var table = parseCSV(text.replace(/^﻿/, ''));
+      var header = table[0].map(function (h) { return h.trim(); });
       function col(name) {
         var i = header.indexOf(name);
         if (i < 0) { throw new Error('column "' + name + '" is missing'); }
         return i;
       }
-      var iCity = col('city');
-      var iState = col('state');
-      var iUniversity = col('university');
-      var iPrice = col('sale_price');
-
-      var sales = [];
+      var c = {
+        city: col('city'), state: col('state'), university: col('university'),
+        price: col('sale_price'), beds: col('beds'), listDate: col('list_date'),
+        contractDate: col('contract_date'), saleDate: col('sale_date'),
+        miles: col('miles_to_campus'), tax: col('tax_annual_amount')
+      };
+      var rows = [];
       var malformed = 0;
-      for (var r = 1; r < rows.length; r++) {
-        var row = rows[r];
-        if (row.length !== header.length) { malformed++; continue; }
-        var city = row[iCity].trim();
-        var state = row[iState].trim();
-        var raw = row[iPrice].trim();
-        sales.push({
+      for (var r = 1; r < table.length; r++) {
+        var f = table[r];
+        if (f.length !== header.length) { malformed++; continue; }
+        var city = f[c.city].trim();
+        var state = f[c.state].trim();
+        rows.push({
+          name: city + ', ' + state,
           place: city + ', ' + state,
           state: state,
-          campus: row[iUniversity].trim(),
-          price: raw === '' ? NaN : Number(raw)
+          campus: f[c.university].trim(),
+          price: toNumber(f[c.price]),
+          beds: toNumber(f[c.beds]),
+          listDate: f[c.listDate].trim(),
+          contractDate: f[c.contractDate].trim(),
+          saleDate: f[c.saleDate].trim(),
+          miles: toNumber(f[c.miles]),
+          tax: toNumber(f[c.tax])
         });
       }
-      return { sales: sales, malformed: malformed };
+      return { rows: rows, malformed: malformed };
     }
 
-    function groupPrices(list) {
-      var groups = new Map();
-      list.forEach(function (s) {
-        if (!groups.has(s.place)) { groups.set(s.place, []); }
-        groups.get(s.place).push(s.price);
-      });
-      return groups;
+    // Days from one YYYY-MM-DD date to another, in calendar days.
+    function daysBetween(from, to) {
+      return (Date.parse(to) - Date.parse(from)) / 86400000;
     }
-
-    // Median and mean of a list of prices. Median averages the two middle values when the count is even.
-    function describe(place, prices) {
-      var sorted = prices.slice().sort(function (a, b) { return a - b; });
-      var n = sorted.length;
-      var sum = 0;
-      for (var i = 0; i < n; i++) { sum += sorted[i]; }
-      var median = n % 2 === 1 ? sorted[(n - 1) / 2] : (sorted[n / 2 - 1] + sorted[n / 2]) / 2;
-      return { place: place, n: n, mean: sum / n, median: median, sorted: sorted };
-    }
-
-    function byName(a, b) { return a.place < b.place ? -1 : a.place > b.place ? 1 : 0; }
 
     function renderBars(listEl, items) {
-      var max = Math.max.apply(null, items.map(function (it) { return it.value; }));
       listEl.textContent = '';
-      items.forEach(function (it, index) {
+      if (items.length === 0) { return; }
+      var maxAbs = Math.max.apply(null, items.map(function (it) { return Math.abs(it.value); })) || 1;
+      items.forEach(function (it) {
         var li = document.createElement('li');
         li.className = 'bar-row';
 
@@ -260,8 +433,8 @@
         var track = document.createElement('div');
         track.className = 'track';
         var fill = document.createElement('div');
-        fill.className = index === 0 ? 'fill top' : 'fill';
-        fill.style.width = (it.value / max * 100).toFixed(2) + '%';
+        fill.className = 'fill' + (it.top ? ' top' : '') + (it.value < 0 ? ' neg' : '');
+        fill.style.width = (Math.abs(it.value) / maxAbs * 100).toFixed(2) + '%';
         track.appendChild(fill);
 
         var value = document.createElement('span');
@@ -281,58 +454,50 @@
       tr.appendChild(td);
     }
 
-    function render(parsed) {
-      var sales = parsed.sales;
-      var all = sales.filter(function (s) { return isFinite(s.price); });
-      var valid = all.filter(function (s) { return s.price >= MIN_VALID_PRICE && s.price <= MAX_VALID_PRICE; });
-      var tooLow = all.filter(function (s) { return s.price < MIN_VALID_PRICE; }).length;
-      var tooHigh = all.filter(function (s) { return s.price > MAX_VALID_PRICE; }).length;
-      var noPrice = sales.length - all.length;
+    // Shows a message in place of an answer. Keeps the element's own classes.
+    function setMessage(id, text) {
+      var el = document.getElementById(id);
+      el.textContent = text;
+      el.classList.add('message');
+    }
 
-      var places = new Set(sales.map(function (s) { return s.place; })).size;
-      var states = new Set(sales.map(function (s) { return s.state; })).size;
-      var campuses = new Set(sales.map(function (s) { return s.campus; })).size;
+    function setText(id, text) {
+      var el = document.getElementById(id);
+      el.textContent = text;
+      el.classList.remove('message');
+    }
 
-      document.getElementById('intro').textContent =
-        'Findings from ' + count(sales.length) + ' home sales around ' + campuses +
-        ' university campuses, in ' + places + ' cities and towns across ' + states + ' states. ' +
-        'Every number on this page is computed in your browser from the CSV file.';
+    // Q1 and Q2 ---------------------------------------------------------------
 
-      document.getElementById('rules-text').textContent =
-        'A valid price is a sale_price from $10,000 to $5,000,000, inclusive. ' +
-        count(valid.length) + ' of the ' + count(all.length) + ' sales with a price are valid. ' +
-        count(tooLow) + ' are under $10,000 and ' + count(tooHigh) + ' are over $5,000,000. ' +
-        'Q1 uses valid sales only. Q2 uses every sale with a price' +
-        (noPrice > 0 ? ' (' + count(noPrice) + ' rows have no price and are left out)' : '') + '. ' +
-        'A city means city and state together, for example "Champaign, IL". ' +
-        'Medians and means are shown to the nearest dollar, and percentages to one decimal place.' +
-        (parsed.malformed > 0 ? ' ' + count(parsed.malformed) + ' rows could not be read and are left out.' : '');
-      document.getElementById('rules').hidden = false;
-
-      // Q1: median sale price by city, valid sales only.
+    function renderQ1(valid) {
       var q1 = [];
-      groupPrices(valid).forEach(function (prices, place) { q1.push(describe(place, prices)); });
-      q1.sort(function (a, b) { return b.median - a.median || byName(a, b); });
-
-      document.getElementById('q1-answer').textContent =
-        q1[0].place + ' has the highest median sale price: ' + money(q1[0].median) +
-        ' across its ' + count(q1[0].n) + ' valid sales. ' +
-        q1[1].place + ' is next at ' + money(q1[1].median) + ' from ' + count(q1[1].n) + ' sales.';
-      document.getElementById('q1-note').textContent =
-        'Each bar is the median valid sale price for one city, with its number of sales. Highest first.';
-      renderBars(document.getElementById('q1-chart'), q1.map(function (c) {
-        return { label: c.place, value: c.median, text: money(c.median) + ' from ' + count(c.n) + ' sales' };
-      }));
-      document.getElementById('q1').hidden = false;
-
-      // Q2: mean versus median, every sale with a price (no price rule).
-      var q2 = [];
-      groupPrices(all).forEach(function (prices, place) {
-        var d = describe(place, prices);
-        d.gap = (d.mean - d.median) / d.median * 100;
-        q2.push(d);
+      groupBy(valid, function (r) { return r.place; }).forEach(function (items, place) {
+        var prices = items.map(function (r) { return r.price; });
+        q1.push({ name: place, n: prices.length, median: medianOf(prices) });
       });
-      q2.sort(function (a, b) { return b.gap - a.gap || byName(a, b); });
+      q1.sort(function (a, b) { return b.median - a.median || byText(a.name, b.name); });
+
+      setText('q1-answer',
+        q1[0].name + ' has the highest median sale price: ' + money(q1[0].median) +
+        ' across its ' + count(q1[0].n) + ' valid sales. ' +
+        q1[1].name + ' is next at ' + money(q1[1].median) + ' from ' + count(q1[1].n) + ' sales.');
+      setText('q1-note',
+        'Each bar is the median valid sale price for one city, with its number of sales. Highest first.');
+      renderBars(document.getElementById('q1-chart'), q1.map(function (c, i) {
+        return { label: c.name, value: c.median, top: i === 0, text: money(c.median) + ' from ' + count(c.n) + ' sales' };
+      }));
+    }
+
+    function renderQ2(all) {
+      var q2 = [];
+      groupBy(all, function (r) { return r.place; }).forEach(function (items, place) {
+        var sorted = items.map(function (r) { return r.price; }).sort(function (a, b) { return a - b; });
+        var n = sorted.length;
+        var mean = meanOf(sorted);
+        var median = medianOf(sorted);
+        q2.push({ name: place, n: n, mean: mean, median: median, gap: (mean - median) / median * 100, sorted: sorted });
+      });
+      q2.sort(function (a, b) { return b.gap - a.gap || byText(a.name, b.name); });
 
       var top = q2[0];
       var bigSales = top.sorted.filter(function (p) { return p >= BIG_SALE; });
@@ -344,34 +509,445 @@
       var restMean = rest.reduce(function (a, b) { return a + b; }, 0) / rest.length;
       var restGap = (restMean - top.median) / top.median * 100;
 
-      document.getElementById('q2-answer').textContent =
-        top.place + ' has the largest gap. Its mean sale price of ' + money(top.mean) +
-        ' is ' + pct(top.gap) + ' above its median of ' + money(top.median) + '.';
-      document.getElementById('q2-explain').textContent =
-        'The gap comes from a small group of very expensive sales: in ' + top.place + ', ' +
+      setText('q2-answer',
+        top.name + ' has the largest gap. Its mean sale price of ' + money(top.mean) +
+        ' is ' + pct(top.gap) + ' above its median of ' + money(top.median) + '.');
+      setText('q2-explain',
+        'The gap comes from a small group of very expensive sales: in ' + top.name + ', ' +
         count(bigSales.length) + ' sales of $1,000,000 or more (' + pct(bigSales.length / top.n * 100) +
         ' of its sales) make up ' + pct(bigDollars / totalDollars * 100) + ' of all its sale dollars. ' +
         'Its highest sale, ' + money(highest) + ', is one of ' + count(veryBigSales) +
         ' sales at $5,000,000 or more, a price range the data sheet lists among the impossible values; ' +
-        'without that one sale the mean would be ' + money(restMean) + ', still ' + pct(restGap) + ' above the median.';
-      document.getElementById('q2-note').textContent =
-        'Mean above median = (mean minus median) divided by the median, as a percent. Uses every sale with a price, including the very low and very high ones.';
-      renderBars(document.getElementById('q2-chart'), q2.map(function (c) {
-        return { label: c.place, value: c.gap, text: pct(c.gap) };
+        'without that one sale the mean would be ' + money(restMean) + ', still ' + pct(restGap) + ' above the median.');
+      setText('q2-note',
+        'Mean above median = (mean minus median) divided by the median, as a percent. Uses every sale with a price, including the very low and very high ones.');
+      renderBars(document.getElementById('q2-chart'), q2.map(function (c, i) {
+        return { label: c.name, value: c.gap, top: i === 0, text: pct(c.gap) };
       }));
 
       var tbody = document.querySelector('#q2-table tbody');
       tbody.textContent = '';
       q2.forEach(function (c) {
         var tr = document.createElement('tr');
-        cell(tr, c.place);
+        cell(tr, c.name);
         cell(tr, count(c.n));
         cell(tr, money(c.mean));
         cell(tr, money(c.median));
         cell(tr, pct(c.gap));
         tbody.appendChild(tr);
       });
-      document.getElementById('q2').hidden = false;
+    }
+
+    // Q3: rank cities by mean sale price, all rows and valid rows ---------------
+
+    function rankByMean(rows) {
+      var list = [];
+      groupBy(rows, function (r) { return r.place; }).forEach(function (items, place) {
+        list.push({ name: place, n: items.length, mean: meanOf(items.map(function (r) { return r.price; })) });
+      });
+      list.sort(function (a, b) { return b.mean - a.mean || byText(a.name, b.name); });
+      list.forEach(function (c, i) { c.rank = i + 1; });
+      return list;
+    }
+
+    function renderQ3(all, valid) {
+      var ranksAll = rankByMean(all);
+      var ranksValid = rankByMean(valid);
+      var validByName = new Map();
+      ranksValid.forEach(function (c) { validByName.set(c.name, c); });
+
+      var rows = ranksAll.map(function (a) {
+        var v = validByName.get(a.name);
+        return {
+          name: a.name, nAll: a.n, meanAll: a.mean, rankAll: a.rank,
+          nValid: v.n, meanValid: v.mean, rankValid: v.rank,
+          shift: a.rank - v.rank
+        };
+      });
+      var changed = rows.filter(function (r) { return r.shift !== 0; });
+
+      var answer;
+      if (changed.length === 0) {
+        answer = 'No city changes rank when only valid prices are used.';
+      } else {
+        var parts = changed.map(function (r) {
+          var places = Math.abs(r.shift) + (Math.abs(r.shift) === 1 ? ' place' : ' places');
+          return r.name + ' moves ' + (r.shift > 0 ? 'up ' : 'down ') + places +
+            ' (' + ordinal(r.rankAll) + ' to ' + ordinal(r.rankValid) + ')';
+        });
+        answer = changed.length + ' of ' + rows.length + ' cities change rank: ' + joinNames(parts) + '.';
+      }
+      setText('q3-answer', answer);
+      setText('q3-note',
+        'Rank 1 is the highest mean. "All rows" uses every sale with a price. "Valid" uses sales from $10,000 to $5,000,000, inclusive. ' +
+        'Places moved is the all-rows rank minus the valid rank, so a positive number means the city moves up.');
+
+      var tbody = document.querySelector('#q3-table tbody');
+      tbody.textContent = '';
+      rows.forEach(function (r) {
+        var tr = document.createElement('tr');
+        cell(tr, r.name);
+        cell(tr, count(r.nAll));
+        cell(tr, money(r.meanAll));
+        cell(tr, String(r.rankAll));
+        cell(tr, count(r.nValid));
+        cell(tr, money(r.meanValid));
+        cell(tr, String(r.rankValid));
+        cell(tr, r.shift > 0 ? 'Up ' + r.shift : r.shift < 0 ? 'Down ' + (-r.shift) : 'No change');
+        tbody.appendChild(tr);
+      });
+    }
+
+    // Q4: change in median sale price by campus area, 2024 to 2025 ---------------
+
+    function renderQ4(valid) {
+      var byCampusYear = groupBy(valid.filter(function (r) {
+        var y = r.saleDate.slice(0, 4);
+        return y === '2024' || y === '2025';
+      }), function (r) { return r.campus; });
+
+      var rows = [];
+      byCampusYear.forEach(function (items, campus) {
+        var y24 = items.filter(function (r) { return r.saleDate.slice(0, 4) === '2024'; }).map(function (r) { return r.price; });
+        var y25 = items.filter(function (r) { return r.saleDate.slice(0, 4) === '2025'; }).map(function (r) { return r.price; });
+        if (y24.length === 0 || y25.length === 0) { return; }
+        var m24 = medianOf(y24);
+        var m25 = medianOf(y25);
+        rows.push({ name: campus, m24: m24, m25: m25, n24: y24.length, n25: y25.length, change: (m25 - m24) / m24 * 100 });
+      });
+      rows.sort(function (a, b) { return b.change - a.change || byText(a.name, b.name); });
+
+      var up = rows[0];
+      var down = rows.filter(function (r) { return r.change < 0; }).reverse();
+      var text = up.name + ' had the largest increase: its median sale price rose ' + pct(up.change) +
+        ', from ' + money(up.m24) + ' in 2024 to ' + money(up.m25) + ' in 2025. ';
+      if (down.length === 0) {
+        text += 'No campus area had a decrease.';
+      } else {
+        text += 'Campus areas with a decrease: ' + joinNames(down.map(function (r) {
+          return r.name + ' (' + signedPct(r.change) + ', from ' + money(r.m24) + ' to ' + money(r.m25) + ')';
+        })) + '.';
+      }
+      setText('q4-answer', text);
+      setText('q4-note',
+        'Median valid sale price in each calendar year of the sale date. Percent change = (2025 median minus 2024 median) divided by the 2024 median.');
+      renderBars(document.getElementById('q4-chart'), rows.map(function (r, i) {
+        return {
+          label: r.name, value: r.change, top: i === 0,
+          text: signedPct(r.change) + ' (' + count(r.n24) + ' sales in 2024, ' + count(r.n25) + ' in 2025)'
+        };
+      }));
+    }
+
+    // Q5: median days on market by campus area -----------------------------------
+
+    function renderQ5(valid) {
+      var items = valid.filter(function (r) { return r.listDate && r.contractDate; })
+        .map(function (r) { return { campus: r.campus, dom: daysBetween(r.listDate, r.contractDate) }; });
+
+      var rows = [];
+      groupBy(items, function (r) { return r.campus; }).forEach(function (group, campus) {
+        rows.push({ name: campus, n: group.length, median: medianOf(group.map(function (r) { return r.dom; })) });
+      });
+      rows.sort(function (a, b) { return b.median - a.median || byText(a.name, b.name); });
+
+      var slowest = extremes(rows, 'median', true);
+      var fastest = extremes(rows, 'median', false);
+      var slowestText = joinNames(slowest.map(function (r) { return r.name; }));
+      var fastestText = joinNames(fastest.map(function (r) { return r.name; }));
+      var text = slowestText + (slowest.length > 1 ? ' are tied as the slowest' : ' is the slowest') +
+        ' campus area, with a median of ' + days(slowest[0].median) + ' days from listing to contract. ' +
+        fastestText + (fastest.length > 1 ? ' are tied as the fastest' : ' is the fastest') +
+        ', at ' + days(fastest[0].median) + ' days.';
+      setText('q5-answer', text);
+      setText('q5-note',
+        'Days on market = contract date minus list date, in calendar days. Uses valid sales that have both dates. Slowest first.');
+      renderBars(document.getElementById('q5-chart'), rows.map(function (r) {
+        return {
+          label: r.name, value: r.median, top: r.median === slowest[0].median,
+          text: days(r.median) + ' days from ' + count(r.n) + ' sales'
+        };
+      }));
+    }
+
+    // Q6: annual property tax as a percent of sale price, by campus area ----------
+
+    function renderQ6(valid) {
+      var used = [];
+      var missingOrZero = 0;
+      var tenPercentOrMore = 0;
+      valid.forEach(function (r) {
+        if (!isFinite(r.tax) || r.tax <= 0) { missingOrZero++; }
+        else if (r.tax >= 0.1 * r.price) { tenPercentOrMore++; }
+        else { used.push(r); }
+      });
+
+      var rows = [];
+      groupBy(used, function (r) { return r.campus; }).forEach(function (items, campus) {
+        var taxSum = 0;
+        var priceSum = 0;
+        items.forEach(function (r) { taxSum += r.tax; priceSum += r.price; });
+        rows.push({ name: campus, n: items.length, percent: taxSum / priceSum * 100 });
+      });
+      rows.sort(function (a, b) { return b.percent - a.percent || byText(a.name, b.name); });
+
+      var highest = extremes(rows, 'percent', true);
+      var lowest = extremes(rows, 'percent', false);
+      setText('q6-answer',
+        joinNames(highest.map(function (r) { return r.name; })) +
+        (highest.length > 1 ? ' are tied for the highest tax burden' : ' has the highest tax burden') +
+        ', at ' + pct2(highest[0].percent) + ' of sale price. ' +
+        joinNames(lowest.map(function (r) { return r.name; })) +
+        (lowest.length > 1 ? ' are tied for the lowest' : ' has the lowest') +
+        ', at ' + pct2(lowest[0].percent) + '.');
+      setText('q6-note',
+        'For each campus area: total tax_annual_amount divided by total sale_price, over valid sales with a tax above $0 and below 10% of the sale price (' +
+        count(used.length) + ' of ' + count(valid.length) + ' valid sales). Left out: ' + count(missingOrZero) +
+        ' with a blank or zero tax, and ' + count(tenPercentOrMore) + ' with a tax of 10% or more of the price. Highest first.');
+      renderBars(document.getElementById('q6-chart'), rows.map(function (r) {
+        return { label: r.name, value: r.percent, top: r.percent === highest[0].percent, text: pct2(r.percent) };
+      }));
+    }
+
+    // Q7: lowest median sale price for an exact bedroom count -------------------
+
+    function renderQ7(valid) {
+      var raw = document.getElementById('q7-beds').value.trim();
+      var beds = Number(raw);
+      if (raw === '' || !Number.isInteger(beds) || beds < 0) {
+        setMessage('q7-answer', 'Enter a whole number of bedrooms.');
+        setText('q7-note', '');
+        renderBars(document.getElementById('q7-chart'), []);
+        return;
+      }
+      var rows = [];
+      groupBy(valid.filter(function (r) { return r.beds === beds; }), function (r) { return r.place; })
+        .forEach(function (items, place) {
+          rows.push({ name: place, n: items.length, median: medianOf(items.map(function (r) { return r.price; })) });
+        });
+      if (rows.length === 0) {
+        setMessage('q7-answer', 'No valid sales have exactly ' + beds + ' bedrooms.');
+        setText('q7-note', '');
+        renderBars(document.getElementById('q7-chart'), []);
+        return;
+      }
+      rows.sort(function (a, b) { return a.median - b.median || byText(a.name, b.name); });
+      var lowest = extremes(rows, 'median', false);
+      setText('q7-answer',
+        'For homes with exactly ' + beds + (beds === 1 ? ' bedroom, ' : ' bedrooms, ') +
+        joinNames(lowest.map(function (r) { return r.name; })) +
+        (lowest.length > 1 ? ' tie for the lowest median sale price' : ' has the lowest median sale price') +
+        ': ' + money(lowest[0].median) + ' from ' + count(lowest[0].n) + ' sales' +
+        (lowest.length > 1 ? ' each' : '') + '.');
+      setText('q7-note',
+        'Valid sales only, with exactly ' + beds + ' bedrooms. Each bar is one city\'s median sale price, with its number of sales. Lowest first.');
+      renderBars(document.getElementById('q7-chart'), rows.map(function (r) {
+        return { label: r.name, value: r.median, top: r.median === lowest[0].median, text: money(r.median) + ' from ' + count(r.n) + ' sales' };
+      }));
+    }
+
+    // Q8: shortest median days on market for a price range ---------------------
+
+    function renderQ8(valid) {
+      var minRaw = document.getElementById('q8-min').value.trim();
+      var maxRaw = document.getElementById('q8-max').value.trim();
+      var low = Number(minRaw);
+      var high = Number(maxRaw);
+      if (minRaw === '' || maxRaw === '' || !isFinite(low) || !isFinite(high) || low > high) {
+        setMessage('q8-answer', 'Enter a lowest and a highest price, with the lowest price not above the highest.');
+        setText('q8-note', '');
+        renderBars(document.getElementById('q8-chart'), []);
+        return;
+      }
+      var items = valid.filter(function (r) {
+        return r.price >= low && r.price <= high && r.listDate && r.contractDate;
+      });
+      var rows = [];
+      groupBy(items, function (r) { return r.place; }).forEach(function (group, place) {
+        rows.push({
+          name: place,
+          n: group.length,
+          median: medianOf(group.map(function (r) { return daysBetween(r.listDate, r.contractDate); }))
+        });
+      });
+      if (rows.length === 0) {
+        setMessage('q8-answer', 'No valid sales with both dates fall in that price range.');
+        setText('q8-note', '');
+        renderBars(document.getElementById('q8-chart'), []);
+        return;
+      }
+      rows.sort(function (a, b) { return a.median - b.median || byText(a.name, b.name); });
+      var shortest = extremes(rows, 'median', false);
+      setText('q8-answer',
+        'Between ' + money(low) + ' and ' + money(high) + ', ' +
+        joinNames(shortest.map(function (r) { return r.name; })) +
+        (shortest.length > 1 ? ' tie for the shortest median days on market' : ' has the shortest median days on market') +
+        ', at ' + days(shortest[0].median) + ' days' +
+        (shortest.length > 1 ? ' each' : '') + '.');
+      setText('q8-note',
+        'Valid sales whose sale price is in the range, with both list and contract dates. Each bar shows a city\'s median days on market and the number of sales used. Shortest first. Cities with no such sales are not shown.');
+      renderBars(document.getElementById('q8-chart'), rows.map(function (r) {
+        return { label: r.name, value: r.median, top: r.median === shortest[0].median, text: days(r.median) + ' days from ' + count(r.n) + ' sales' };
+      }));
+    }
+
+    // Q9: sales per month for a city and year ----------------------------------
+
+    function renderQ9(rows) {
+      var city = document.getElementById('q9-city').value;
+      var year = document.getElementById('q9-year').value;
+      var counts = [];
+      for (var m = 0; m < 12; m++) { counts.push(0); }
+      var total = 0;
+      rows.forEach(function (r) {
+        if (r.place !== city || !r.saleDate || r.saleDate.slice(0, 4) !== year) { return; }
+        counts[Number(r.saleDate.slice(5, 7)) - 1]++;
+        total++;
+      });
+      if (total === 0) {
+        setMessage('q9-answer', city + ' has no recorded sales in ' + year + '.');
+        setText('q9-note', '');
+        renderBars(document.getElementById('q9-chart'), []);
+        return;
+      }
+      var most = Math.max.apply(null, counts);
+      var tied = [];
+      counts.forEach(function (c, i) { if (c === most) { tied.push(MONTHS[i]); } });
+      setText('q9-answer',
+        city + ' sold the most homes in ' + (tied.length > 1 ? 'the tied months of ' : '') + joinNames(tied) +
+        ' ' + year + ': ' + count(most) + ' sales' + (tied.length > 1 ? ' each' : '') + ' out of ' + count(total) + '.');
+      var latest = rows.reduce(function (best, r) { return r.saleDate > best ? r.saleDate : best; }, '');
+      setText('q9-note',
+        'Every row with a sale date, with no price rule. The latest sale date in the data is ' + latest + ', so the most recent year may cover only part of a year. Months are in calendar order.');
+      renderBars(document.getElementById('q9-chart'), counts.map(function (c, i) {
+        return { label: MONTHS[i], value: c, top: c === most, text: count(c) + ' sales' };
+      }));
+    }
+
+    function fillQ9Controls(rows) {
+      var cityEl = document.getElementById('q9-city');
+      var yearEl = document.getElementById('q9-year');
+      var places = Array.from(new Set(rows.map(function (r) { return r.place; }))).sort(byText);
+      var years = Array.from(new Set(rows.filter(function (r) { return r.saleDate; })
+        .map(function (r) { return r.saleDate.slice(0, 4); }))).sort();
+      places.forEach(function (p) {
+        var o = document.createElement('option');
+        o.value = p; o.textContent = p;
+        cityEl.appendChild(o);
+      });
+      years.forEach(function (y) {
+        var o = document.createElement('option');
+        o.value = y; o.textContent = y;
+        yearEl.appendChild(o);
+      });
+      cityEl.value = places.indexOf('Athens, GA') >= 0 ? 'Athens, GA' : places[0];
+      yearEl.value = years.indexOf('2025') >= 0 ? '2025' : years[years.length - 1];
+    }
+
+    // Q10: median distance to campus for a campus, budget and bedroom minimum ----
+
+    function renderQ10(valid) {
+      var campus = document.getElementById('q10-campus').value;
+      var budgetRaw = document.getElementById('q10-budget').value.trim();
+      var bedsRaw = document.getElementById('q10-beds').value.trim();
+      var budget = Number(budgetRaw);
+      var minBeds = Number(bedsRaw);
+      if (budgetRaw === '' || !isFinite(budget) || bedsRaw === '' || !Number.isInteger(minBeds) || minBeds < 0) {
+        setMessage('q10-answer', 'Enter a maximum budget and a minimum number of bedrooms.');
+        setText('q10-note', '');
+        return;
+      }
+      var matches = valid.filter(function (r) {
+        return r.campus === campus && r.price <= budget && r.beds >= minBeds && isFinite(r.miles);
+      });
+      if (matches.length === 0) {
+        setMessage('q10-answer', 'No valid sales in ' + campus + ' meet those conditions.');
+        setText('q10-note', '');
+        return;
+      }
+      var median = medianOf(matches.map(function (r) { return r.miles; }));
+      setText('q10-answer',
+        'For ' + campus + ', homes with a valid sale price of up to ' + money(budget) + ' and at least ' +
+        minBeds + (minBeds === 1 ? ' bedroom' : ' bedrooms') + ' have a median distance to campus of ' +
+        miles(median) + ' miles. ' + count(matches.length) + ' sales meet these conditions.');
+      setText('q10-note',
+        'Valid sales only (sale price from $10,000 to $5,000,000, inclusive, and at or below the budget). Distance is the straight-line miles_to_campus value.');
+    }
+
+    function fillQ10Controls(rows) {
+      var el = document.getElementById('q10-campus');
+      var campuses = Array.from(new Set(rows.map(function (r) { return r.campus; }))).sort(byText);
+      campuses.forEach(function (c) {
+        var o = document.createElement('option');
+        o.value = c; o.textContent = c;
+        el.appendChild(o);
+      });
+      el.value = campuses.indexOf('University of Michigan') >= 0 ? 'University of Michigan' : campuses[0];
+    }
+
+    // Page -------------------------------------------------------------------
+
+    function render(parsed) {
+      var rows = parsed.rows;
+      var all = rows.filter(function (r) { return isFinite(r.price); });
+      var valid = all.filter(function (r) { return isValidPrice(r.price); });
+      var tooLow = all.filter(function (r) { return r.price < MIN_VALID_PRICE; }).length;
+      var tooHigh = all.filter(function (r) { return r.price > MAX_VALID_PRICE; }).length;
+      var noPrice = rows.length - all.length;
+
+      var places = new Set(rows.map(function (r) { return r.place; })).size;
+      var states = new Set(rows.map(function (r) { return r.state; })).size;
+      var campuses = new Set(rows.map(function (r) { return r.campus; })).size;
+
+      setText('intro',
+        'Findings from ' + count(rows.length) + ' home sales around ' + campuses +
+        ' university campuses, in ' + places + ' cities and towns across ' + states + ' states. ' +
+        'Every number on this page is computed in your browser from the CSV file.');
+
+      setText('rules-text',
+        'A valid price is a sale_price from $10,000 to $5,000,000, inclusive. ' +
+        count(valid.length) + ' of the ' + count(all.length) + ' sales with a price are valid. ' +
+        count(tooLow) + ' are under $10,000 and ' + count(tooHigh) + ' are over $5,000,000. ' +
+        'Q2 and Q9 use every row. Q3 compares both. Every other question uses valid sales only. ' +
+        'A city means city and state together, for example "Champaign, IL". ' +
+        'Money is shown to the nearest dollar, days to one decimal place when needed, and percentages to one or two decimal places.' +
+        (noPrice > 0 ? ' ' + count(noPrice) + ' rows have no price and are left out of questions that use prices.' : '') +
+        (parsed.malformed > 0 ? ' ' + count(parsed.malformed) + ' rows could not be read and are left out.' : ''));
+
+      renderQ1(valid);
+      renderQ2(all);
+      renderQ3(all, valid);
+      renderQ4(valid);
+      renderQ5(valid);
+      renderQ6(valid);
+
+      fillQ9Controls(rows);
+      fillQ10Controls(rows);
+
+      var q7Input = document.getElementById('q7-beds');
+      var q8Min = document.getElementById('q8-min');
+      var q8Max = document.getElementById('q8-max');
+      var q9City = document.getElementById('q9-city');
+      var q9Year = document.getElementById('q9-year');
+      var q10Campus = document.getElementById('q10-campus');
+      var q10Budget = document.getElementById('q10-budget');
+      var q10Beds = document.getElementById('q10-beds');
+
+      var runQ7 = function () { renderQ7(valid); };
+      var runQ8 = function () { renderQ8(valid); };
+      var runQ9 = function () { renderQ9(rows); };
+      var runQ10 = function () { renderQ10(valid); };
+      [q7Input].forEach(function (el) { el.addEventListener('input', runQ7); });
+      [q8Min, q8Max].forEach(function (el) { el.addEventListener('input', runQ8); });
+      [q9City, q9Year].forEach(function (el) { el.addEventListener('input', runQ9); });
+      [q10Campus, q10Budget, q10Beds].forEach(function (el) { el.addEventListener('input', runQ10); });
+
+      runQ7();
+      runQ8();
+      runQ9();
+      runQ10();
+
+      document.querySelectorAll('section.q').forEach(function (s) { s.hidden = false; });
     }
 
     (function start() {
@@ -382,11 +958,11 @@
           return res.text();
         })
         .then(function (text) {
-          render(readSales(text));
+          render(readRows(text));
           status.textContent = '';
         })
         .catch(function (err) {
-          document.getElementById('intro').textContent = '';
+          setText('intro', '');
           status.textContent = 'The page could not load ' + DATA_URL + ' (' + err.message + ').';
         });
     })();
