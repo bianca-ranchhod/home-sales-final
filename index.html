@@ -1647,6 +1647,9 @@
         document.getElementById('map').hidden = true;
         return;
       }
+      // Leaflet measures its container when it is created, so the section must be visible first.
+      document.getElementById('map-section').hidden = false;
+
       var campusPts = {};
       var cityPts = {};
       ALL.forEach(function (r) {
@@ -1681,6 +1684,14 @@
         MARKERS['campus:' + name] = m;
       });
       if (bounds.length) { MAP.fitBounds(bounds, { padding: [20, 20] }); }
+      // City dots sit inside the larger campus dots where a city and its campus share a spot, so draw them on top.
+      // This runs after the view is set, because a marker can only be moved to the front once it is drawn.
+      Object.keys(MARKERS).forEach(function (key) {
+        if (key.indexOf('city:') === 0) { MARKERS[key].bringToFront(); }
+      });
+      // Re-measure once the page has laid out, and again whenever the window changes size.
+      setTimeout(function () { MAP.invalidateSize(); if (bounds.length) { MAP.fitBounds(bounds, { padding: [20, 20] }); } }, 0);
+      window.addEventListener('resize', function () { MAP.invalidateSize(); });
       note.textContent = 'Markers: ' + CAMPUSES.length + ' campus areas and ' + PLACES.length + ' cities.';
       document.getElementById('map-reset').addEventListener('click', function () { selectArea('all'); });
     }
