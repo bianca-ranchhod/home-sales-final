@@ -127,6 +127,17 @@
     .dlg-stats dd { margin: 0; font-size: 1.15rem; font-weight: 650; font-variant-numeric: tabular-nums; }
     .dlg-cities { margin: 0.9rem 0 0; }
     .dlg-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+    /* Scatter plot (Q2) */
+    svg.scatter { display: block; width: 100%; height: auto; margin-top: 0.75rem; overflow: visible; }
+    .sc-grid { stroke: var(--rule); stroke-width: 1; }
+    .sc-axis { stroke: var(--muted); stroke-width: 1; }
+    .sc-diag { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 5 5; }
+    .sc-dot { fill: var(--bar); stroke: var(--panel); stroke-width: 1.5; }
+    .sc-dot.top { fill: var(--bar-top); }
+    .sc-tick, .sc-axis-label { fill: var(--muted); font-size: 12px; }
+    .sc-axis-label { font-weight: 600; }
+    .sc-label { fill: var(--ink); font-size: 11px; }
+    @media (max-width: 40rem) { svg.scatter { min-width: 34rem; } }
     .more-filters { margin-top: 0.25rem; }
     .more-filters > summary { cursor: pointer; font-weight: 600; padding: 0.35rem 0; list-style-position: inside; }
     .more-grid { display: grid; gap: 0.9rem; margin-top: 0.5rem; }
@@ -537,12 +548,15 @@
       <ol id="q1-chart" class="bars" aria-label="Median sale price by city, highest first"></ol>
     </section>
 
-    <section id="q2" class="q" data-chart="horizontal bars, table" hidden>
+    <section id="q2" class="q" data-chart="scatter, table" hidden>
       <h2>Q2. Using all rows, which city's mean sale price is furthest above its median?</h2>
       <p id="q2-answer" class="answer"></p>
       <p id="q2-explain"></p>
       <p id="q2-note" class="muted"></p>
-      <ol id="q2-chart" class="bars" aria-label="Mean above median, as a percent of the median, by city"></ol>
+      <p id="q2-read" class="muted">Each dot is a city. Across is its median sale price and up is its mean. The dashed line marks mean equal to median, so a dot above the line has a mean above its median. The highlighted dot has the largest gap. Hover over a dot for its figures. Every city is in the table below. The axis starts at $0 because this question uses every row, including the $0 sale.</p>
+      <div class="table-wrap">
+      <svg id="q2-chart" class="scatter" role="img" aria-label="Scatter plot of median sale price against mean sale price for every city. Dots above the dashed line have a mean above their median."></svg>
+      </div>
       <h3>Mean and median sale price, every city</h3>
       <div class="table-wrap">
         <table id="q2-table">
@@ -1025,6 +1039,83 @@
       }));
     }
 
+    // Scatter plot as SVG: one dot per point, with ticks and labels computed from the data.
+    function niceStep(raw) {
+      var mag = Math.pow(10, Math.floor(Math.log10(raw)));
+      var steps = [1, 2, 2.5, 5, 10];
+      for (var i = 0; i < steps.length; i++) { if (steps[i] * mag >= raw) { return steps[i] * mag; } }
+      return 10 * mag;
+    }
+
+    function renderScatter(svg, points, xLabel, yLabel) {
+      var NS = 'http://www.w3.org/2000/svg';
+      var W = 640, H = 420, L = 78, R = 24, T = 18, B = 58;
+      svg.textContent = '';
+      svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+      function el(name, attrs, text) {
+        var node = document.createElementNS(NS, name);
+        Object.keys(attrs).forEach(function (k) { node.setAttribute(k, attrs[k]); });
+        if (text !== undefined) { node.textContent = text; }
+        svg.appendChild(node);
+        return node;
+      }
+      if (points.length === 0) { return; }
+
+      var values = [];
+      points.forEach(function (p) { values.push(p.x, p.y); });
+      var lo = Math.min.apply(null, values), hi = Math.max.apply(null, values);
+      var pad = (hi - lo) * 0.05;
+      lo = Math.max(0, lo - pad); hi = hi + pad;
+      var step = niceStep((hi - lo) / 5);
+      var t0 = Math.floor(lo / step) * step;
+      var n = Math.ceil(hi / step) - Math.floor(lo / step);
+      var t1 = t0 + n * step;
+      function sx(v) { return L + (v - t0) / (t1 - t0) * (W - L - R); }
+      function sy(v) { return H - B - (v - t0) / (t1 - t0) * (H - T - B); }
+
+      for (var i = 0; i <= n; i++) {
+        var v = t0 + i * step;
+        var label = '$' + count(Math.round(v / 1000)) + 'k';
+        el('line', { x1: sx(v), x2: sx(v), y1: T, y2: H - B, 'class': 'sc-grid' });
+        el('line', { x1: L, x2: W - R, y1: sy(v), y2: sy(v), 'class': 'sc-grid' });
+        el('text', { x: sx(v), y: H - B + 18, 'text-anchor': 'middle', 'class': 'sc-tick' }, label);
+        el('text', { x: L - 8, y: sy(v) + 4, 'text-anchor': 'end', 'class': 'sc-tick' }, label);
+      }
+      el('line', { x1: L, x2: W - R, y1: H - B, y2: H - B, 'class': 'sc-axis' });
+      el('line', { x1: L, x2: L, y1: T, y2: H - B, 'class': 'sc-axis' });
+      el('line', { x1: sx(t0), y1: sy(t0), x2: sx(t1), y2: sy(t1), 'class': 'sc-diag' });
+      el('text', { x: (L + W - R) / 2, y: H - 14, 'text-anchor': 'middle', 'class': 'sc-axis-label' }, xLabel);
+      el('text', { x: 18, y: (T + H - B) / 2, 'text-anchor': 'middle', 'class': 'sc-axis-label',
+        transform: 'rotate(-90 18 ' + (T + H - B) / 2 + ')' }, yLabel);
+
+      points.forEach(function (p) {
+        var dot = el('circle', { cx: sx(p.x), cy: sy(p.y), r: p.top ? 8 : 6, 'class': 'sc-dot' + (p.top ? ' top' : '') });
+        var title = document.createElementNS(NS, 'title');
+        title.textContent = p.title;
+        dot.appendChild(title);
+      });
+
+      // Labels: the highlighted point first, then the rest where a label fits without covering another.
+      // Points without a label keep their hover text.
+      var placed = [];
+      function fits(box) {
+        return placed.every(function (q) { return box.x2 < q.x1 || box.x1 > q.x2 || box.y2 < q.y1 || box.y1 > q.y2; });
+      }
+      var order = points.slice().sort(function (a, b) { return (b.top ? 1 : 0) - (a.top ? 1 : 0); });
+      order.forEach(function (p) {
+        var cx = sx(p.x), cy = sy(p.y), w = p.label.length * 6.6, h = 14;
+        var right = { x1: cx + 9, x2: cx + 9 + w, y1: cy - h + 3, y2: cy + 4 };
+        var left = { x1: cx - 9 - w, x2: cx - 9, y1: cy - h + 3, y2: cy + 4 };
+        if (fits(right)) {
+          placed.push(right);
+          el('text', { x: cx + 9, y: cy + 4, 'class': 'sc-label' }, p.label);
+        } else if (fits(left)) {
+          placed.push(left);
+          el('text', { x: cx - 9, y: cy + 4, 'text-anchor': 'end', 'class': 'sc-label' }, p.label);
+        }
+      });
+    }
+
     function renderQ2(all) {
       var q2 = [];
       groupBy(all, function (r) { return r.place; }).forEach(function (items, place) {
@@ -1058,9 +1149,12 @@
         'without that one sale the mean would be ' + money(restMean) + ', still ' + pct(restGap) + ' above the median.');
       setText('q2-note',
         'Mean above median = (mean minus median) divided by the median, as a percent. Uses every sale with a price, including the very low and very high ones.');
-      renderBars(document.getElementById('q2-chart'), q2.map(function (c, i) {
-        return { label: c.name, value: c.gap, top: i === 0, text: pct(c.gap) };
-      }));
+      renderScatter(document.getElementById('q2-chart'), q2.map(function (c, i) {
+        return {
+          label: c.name, x: c.median, y: c.mean, top: i === 0,
+          title: c.name + ': median ' + money(c.median) + ', mean ' + money(c.mean) + ', mean ' + pct(c.gap) + ' above median'
+        };
+      }), 'Median sale price', 'Mean sale price');
 
       var tbody = document.querySelector('#q2-table tbody');
       tbody.textContent = '';
