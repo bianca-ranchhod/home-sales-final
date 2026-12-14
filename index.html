@@ -137,7 +137,6 @@
     .sc-tick, .sc-axis-label { fill: var(--muted); font-size: 12px; }
     .sc-axis-label { font-weight: 600; }
     .sc-label { fill: var(--ink); font-size: 11px; }
-    @media (max-width: 40rem) { svg.scatter { min-width: 34rem; } }
     .more-filters { margin-top: 0.25rem; }
     .more-filters > summary { cursor: pointer; font-weight: 600; padding: 0.35rem 0; list-style-position: inside; }
     .more-grid { display: grid; gap: 0.9rem; margin-top: 0.5rem; }
@@ -1039,6 +1038,16 @@
       }));
     }
 
+    var Q2_PLOT = [];
+    function drawQ2() {
+      renderScatter(document.getElementById('q2-chart'), Q2_PLOT, 'Median sale price', 'Mean sale price');
+    }
+    var resizeTimer = null;
+    window.addEventListener('resize', function () {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(function () { if (Q2_PLOT.length) { drawQ2(); } }, 150);
+    });
+
     // Scatter plot as SVG: one dot per point, with ticks and labels computed from the data.
     function niceStep(raw) {
       var mag = Math.pow(10, Math.floor(Math.log10(raw)));
@@ -1049,7 +1058,10 @@
 
     function renderScatter(svg, points, xLabel, yLabel) {
       var NS = 'http://www.w3.org/2000/svg';
-      var W = 640, H = 420, L = 78, R = 24, T = 18, B = 58;
+      // Draw at the width of the screen, so the text is the same size on every screen and nothing scrolls sideways.
+      var W = Math.round(Math.min(640, Math.max(280, window.innerWidth - 40)));
+      var H = Math.round(W * 420 / 640);
+      var L = 78, R = 24, T = 18, B = 58;
       svg.textContent = '';
       svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
       function el(name, attrs, text) {
@@ -1149,12 +1161,13 @@
         'without that one sale the mean would be ' + money(restMean) + ', still ' + pct(restGap) + ' above the median.');
       setText('q2-note',
         'Mean above median = (mean minus median) divided by the median, as a percent. Uses every sale with a price, including the very low and very high ones.');
-      renderScatter(document.getElementById('q2-chart'), q2.map(function (c, i) {
+      Q2_PLOT = q2.map(function (c, i) {
         return {
           label: c.name, x: c.median, y: c.mean, top: i === 0,
           title: c.name + ': median ' + money(c.median) + ', mean ' + money(c.mean) + ', mean ' + pct(c.gap) + ' above median'
         };
-      }), 'Median sale price', 'Mean sale price');
+      });
+      drawQ2();
 
       var tbody = document.querySelector('#q2-table tbody');
       tbody.textContent = '';
