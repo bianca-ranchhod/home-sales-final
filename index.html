@@ -13,32 +13,41 @@
       if (savedTheme === 'light' || savedTheme === 'dark') { document.documentElement.setAttribute('data-theme', savedTheme); }
     } catch (e) { /* storage can be blocked; the system setting is used instead */ }
   </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..900;1,6..96,400..900&family=Source+Sans+3:wght@400;600;700&display=swap">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
   <style>
+    /* Palette: three colours do the work. Ink and muted text, one quiet tone for the rest of the data,
+       and one accent tone for the answer. Both themes use the same roles. */
     :root {
       color-scheme: light dark;
+      --font-display: "Bodoni Moda", "Didot", Georgia, serif;
+      --font-body: "Source Sans 3", "Segoe UI", Arial, sans-serif;
       --ink: #1c1a3a;
-      --muted: #5a5780;
+      --muted: #55527a;
       --bg: #f3f4ff;
       --panel: #ffffff;
+      --tint: #ebe8fb;
       --rule: #d9d7f0;
-      --bar: #3d5afe;
-      --bar-top: #7b3ff2;
-      --bar-neg: #9b96c8;
+      --bar: #8a8dc6;
+      --bar-top: #6a2bd8;
+      --bar-neg: #c3c5e6;
       --link: #4b3cc4;
-      --focus: #7b3ff2;
+      --focus: #6a2bd8;
       --grad: linear-gradient(120deg, #2f5bea, #7b3ff2);
     }
     @media (prefers-color-scheme: dark) {
       :root:not([data-theme="light"]) {
         --ink: #ece9ff;
-        --muted: #aeaad8;
+        --muted: #b5b1dc;
         --bg: #120f2b;
         --panel: #1d1a40;
+        --tint: #2a2658;
         --rule: #3a3566;
-        --bar: #6f8cff;
+        --bar: #7c79bd;
         --bar-top: #b38cff;
-        --bar-neg: #7e7aa8;
+        --bar-neg: #4a4780;
         --link: #c1b2ff;
         --focus: #b38cff;
         --grad: linear-gradient(120deg, #6f8cff, #b38cff);
@@ -46,13 +55,14 @@
     }
     :root[data-theme="dark"] {
       --ink: #ece9ff;
-      --muted: #aeaad8;
+      --muted: #b5b1dc;
       --bg: #120f2b;
       --panel: #1d1a40;
+      --tint: #2a2658;
       --rule: #3a3566;
-      --bar: #6f8cff;
+      --bar: #7c79bd;
       --bar-top: #b38cff;
-      --bar-neg: #7e7aa8;
+      --bar-neg: #4a4780;
       --link: #c1b2ff;
       --focus: #b38cff;
       --grad: linear-gradient(120deg, #6f8cff, #b38cff);
@@ -63,9 +73,9 @@
       margin: 0;
       background: var(--bg);
       color: var(--ink);
-      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-      font-size: 16px;
-      line-height: 1.55;
+      font-family: var(--font-body);
+      font-size: 17px;
+      line-height: 1.6;
       overflow-wrap: break-word;
     }
     .wrap { max-width: 60rem; margin: 0 auto; padding: 1.5rem 1rem 2.5rem; }
@@ -126,6 +136,21 @@
     .dlg-stats dt { font-size: 0.8rem; color: var(--muted); }
     .dlg-stats dd { margin: 0; font-size: 1.15rem; font-weight: 650; font-variant-numeric: tabular-nums; }
     .dlg-cities { margin: 0.9rem 0 0; }
+    /* Chart titles and axis labels */
+    .chart-head { margin-top: 1.1rem; }
+    .chart-title { font-weight: 700; color: var(--ink); margin: 0 0 0.3rem; }
+    .axis-row { display: flex; justify-content: space-between; gap: 0.75rem; margin: 0 0 0.25rem; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+    .bars-head .axis-row { display: grid; grid-template-columns: 1fr; gap: 0.15rem 0.75rem; }
+    .bars-head .axis-row span:last-child { text-align: left; }
+    @media (min-width: 40rem) {
+      .bars-head .axis-row { grid-template-columns: 11rem 1fr 13rem; }
+      .bars-head .axis-row span:last-child { text-align: right; }
+    }
+    /* Tooltips in the site's style (charts and map) */
+    .chart-tip { position: fixed; z-index: 2000; pointer-events: none; max-width: 17rem; padding: 0.45rem 0.7rem; border: 1px solid var(--rule); border-radius: 8px; background: var(--panel); color: var(--ink); font-size: 0.9rem; box-shadow: 0 8px 24px rgba(20, 16, 60, 0.22); opacity: 0; transition: opacity 0.12s ease; }
+    .chart-tip.show { opacity: 1; }
+    .leaflet-tooltip { background: var(--panel); color: var(--ink); border: 1px solid var(--rule); border-radius: 8px; box-shadow: 0 6px 18px rgba(20, 16, 60, 0.2); font-family: var(--font-body); font-size: 0.875rem; padding: 0.3rem 0.6rem; }
+    .leaflet-tooltip::before { display: none; }
     .dlg-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
     /* Scatter plot (Q2) */
     svg.scatter { display: block; width: 100%; height: auto; margin-top: 0.75rem; overflow: visible; }
@@ -140,14 +165,14 @@
     .more-filters { margin-top: 0.25rem; }
     .more-filters > summary { cursor: pointer; font-weight: 600; padding: 0.35rem 0; list-style-position: inside; }
     .more-grid { display: grid; gap: 0.9rem; margin-top: 0.5rem; }
-    h1 { font-size: 1.85rem; line-height: 1.2; margin: 0 0 0.5rem; }
-    h2 { font-size: 1.3rem; line-height: 1.3; margin: 0 0 0.75rem; }
-    h3 { font-size: 1.05rem; margin: 1.25rem 0 0.5rem; }
-    p { margin: 0.5rem 0; }
+    h1 { font-family: var(--font-display); font-size: 2.5rem; font-weight: 600; line-height: 1.15; margin: 0 0 0.6rem; letter-spacing: -0.005em; }
+    h2 { font-family: var(--font-display); font-size: 1.75rem; font-weight: 600; line-height: 1.2; margin: 0 0 0.9rem; }
+    h3 { font-family: var(--font-body); font-size: 1.1rem; font-weight: 700; margin: 1.5rem 0 0.5rem; }
+    p { margin: 0.6rem 0; }
     a { color: var(--link); }
     :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
     .muted { color: var(--muted); }
-    section { border-top: 1px solid var(--rule); padding: 1.5rem 0; position: relative; }
+    section { border-top: 1px solid var(--rule); padding: 2.5rem 0; position: relative; }
     section::before {
       content: "";
       position: absolute;
@@ -170,20 +195,41 @@
     .btn {
       background: var(--panel);
       border: 1px solid var(--rule);
-      border-radius: 4px;
-      padding: 0.4rem 0.8rem;
+      border-radius: 999px;
+      padding: 0.45rem 1rem;
+      font-weight: 600;
       cursor: pointer;
       white-space: nowrap;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
     }
-    .btn:hover { border-color: var(--muted); }
+    .btn:hover { background: var(--tint); border-color: var(--bar-top); color: var(--ink); }
+    .btn:active { transform: translateY(1px); }
     select, input[type="number"] {
       background: var(--panel);
       border: 1px solid var(--rule);
-      border-radius: 4px;
-      padding: 0.35rem 0.5rem;
+      border-radius: 8px;
+      padding: 0.45rem 0.6rem;
       min-width: 0;
       width: 100%;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
+    select {
+      appearance: none;
+      -webkit-appearance: none;
+      padding-right: 2.2rem;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%238a86b8' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 0.75rem center;
+      background-size: 0.75rem;
+      cursor: pointer;
+    }
+    select:hover, input[type="number"]:hover { border-color: var(--bar-top); }
+    select:focus-visible, input:focus-visible, .btn:focus-visible, th button:focus-visible,
+    .shape-btn:focus-visible, .jump a:focus-visible, a:focus-visible, summary:focus-visible, svg.scatter circle:focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+    input[type="number"]:focus { border-color: var(--bar-top); outline: none; box-shadow: 0 0 0 3px var(--tint); }
     input[type="range"] { width: 100%; accent-color: var(--bar); }
 
     /* Filters */
@@ -207,8 +253,8 @@
       background: linear-gradient(var(--panel), var(--panel)) padding-box, var(--grad) border-box;
       min-width: 0;
     }
-    .tile-label { font-size: 0.82rem; color: var(--muted); }
-    .tile-value { font-size: 1.35rem; font-weight: 650; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    .tile-label { font-size: 0.85rem; font-weight: 600; color: var(--muted); letter-spacing: 0.02em; }
+    .tile-value { font-family: var(--font-display); font-size: 1.7rem; font-weight: 600; font-variant-numeric: lining-nums tabular-nums; overflow-wrap: anywhere; }
 
     /* Map */
     #map { height: 24rem; border: 1px solid var(--rule); border-radius: 6px; margin-top: 0.75rem; background: var(--panel); }
@@ -219,6 +265,8 @@
     }
     .map-legend { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; font-size: 0.9rem; color: var(--muted); margin-top: 0.5rem; }
     .dot { display: inline-block; width: 0.75rem; height: 0.75rem; border-radius: 50%; margin-right: 0.35rem; vertical-align: -0.05rem; }
+    .dot.campus { background: var(--bar-top); }
+    .dot.city { background: var(--bar); }
 
     /* Bars and columns */
     .bars { list-style: none; margin: 0.75rem 0 0; padding: 0; }
@@ -262,7 +310,7 @@
     .table-wrap { overflow-x: auto; margin-top: 0.75rem; }
     table { border-collapse: collapse; width: 100%; font-size: 0.93rem; font-variant-numeric: tabular-nums; }
     th, td { padding: 0.4rem 0.55rem; border-bottom: 1px solid var(--rule); text-align: right; vertical-align: top; }
-    th:first-child, td:first-child { text-align: left; }
+    th:first-child, td:first-child, #ex-table th:nth-child(2), #ex-table td:nth-child(2) { text-align: left; }
     th { font-weight: 600; }
     th button {
       background: none;
@@ -273,10 +321,31 @@
       color: var(--ink);
       cursor: pointer;
       text-align: inherit;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
     }
-    th button:hover { text-decoration: underline; }
-    th[aria-sort="ascending"] button::after { content: " \25B2"; font-size: 0.7em; }
-    th[aria-sort="descending"] button::after { content: " \25BC"; font-size: 0.7em; }
+    th button:hover { color: var(--bar-top); }
+    /* Sort icons: both arrows when unsorted, one arrow in the sort direction when sorted */
+    th button::after {
+      content: "";
+      flex: none;
+      width: 0.7rem;
+      height: 0.8rem;
+      background-color: currentColor;
+      opacity: 0.4;
+      -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 12'%3E%3Cpath d='M5 0 9.5 4.5h-9zM5 12 .5 7.5h9z'/%3E%3C/svg%3E") center / contain no-repeat;
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 12'%3E%3Cpath d='M5 0 9.5 4.5h-9zM5 12 .5 7.5h9z'/%3E%3C/svg%3E") center / contain no-repeat;
+    }
+    th[aria-sort="ascending"] button::after, th[aria-sort="descending"] button::after { opacity: 1; color: var(--bar-top); }
+    th[aria-sort="ascending"] button::after {
+      -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 12'%3E%3Cpath d='M5 0 9.5 5.5h-9z'/%3E%3C/svg%3E");
+      mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 12'%3E%3Cpath d='M5 0 9.5 5.5h-9z'/%3E%3C/svg%3E");
+    }
+    th[aria-sort="descending"] button::after {
+      -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 12'%3E%3Cpath d='M5 12 9.5 6.5h-9z'/%3E%3C/svg%3E");
+      mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 12'%3E%3Cpath d='M5 12 9.5 6.5h-9z'/%3E%3C/svg%3E");
+    }
 
     footer { border-top: 1px solid var(--rule); color: var(--muted); font-size: 0.875rem; padding-top: 1.25rem; margin-top: 1rem; }
     #status { color: var(--muted); }
@@ -481,8 +550,8 @@
       <div id="map" role="region" aria-label="Map of campus areas and cities"></div>
       <p id="map-note" class="muted"></p>
       <div class="map-legend">
-        <span><span class="dot" style="background:#b5532b"></span>Campus area</span>
-        <span><span class="dot" style="background:#4a7c99"></span>City</span>
+        <span><span class="dot campus"></span>Campus area</span>
+        <span><span class="dot city"></span>City</span>
         <button id="map-reset" class="btn" type="button">Show all areas</button>
       </div>
     </section>
@@ -490,10 +559,10 @@
     <section id="charts" class="explore" hidden aria-labelledby="charts-title">
       <h2 id="charts-title">Charts and results for the filters</h2>
       <h3>Median sale price by city</h3>
-      <ol id="ex-price-chart" class="bars" aria-label="Median sale price by city, for the filters"></ol>
+      <ol id="ex-price-chart" data-axis="City|Median sale price" class="bars" aria-label="Median sale price by city, for the filters"></ol>
       <h3>Sales by year of sale</h3>
       <p class="muted">Counts ignore the year filter, so every year shows.</p>
-      <ol id="ex-year-chart" class="columns" aria-label="Sales by year, for the other filters"></ol>
+      <ol id="ex-year-chart" data-axis="Year of sale|Number of sales" class="columns" aria-label="Sales by year, for the other filters"></ol>
       <h3>Results by city</h3>
       <p id="ex-note" class="muted"></p>
       <div class="table-wrap">
@@ -534,9 +603,9 @@
         </table>
       </div>
       <h3>Median sale price</h3>
-      <ol id="cmp-price-chart" class="bars" aria-label="Median sale price of the two areas"></ol>
+      <ol id="cmp-price-chart" data-axis="Area|Median sale price" class="bars" aria-label="Median sale price of the two areas"></ol>
       <h3>Number of sales</h3>
-      <ol id="cmp-sales-chart" class="bars" aria-label="Number of sales in the two areas"></ol>
+      <ol id="cmp-sales-chart" data-axis="Area|Number of sales" class="bars" aria-label="Number of sales in the two areas"></ol>
       <p id="cmp-note" class="muted"></p>
     </section>
 
@@ -544,7 +613,7 @@
       <h2>Q1. Which city has the highest median sale price?</h2>
       <p id="q1-answer" class="answer"></p>
       <p id="q1-note" class="muted"></p>
-      <ol id="q1-chart" class="bars" aria-label="Median sale price by city, highest first"></ol>
+      <ol id="q1-chart" data-axis="City|Median sale price" class="bars" aria-label="Median sale price by city, highest first"></ol>
     </section>
 
     <section id="q2" class="q" data-chart="scatter, table" hidden>
@@ -553,6 +622,7 @@
       <p id="q2-explain"></p>
       <p id="q2-note" class="muted"></p>
       <p id="q2-read" class="muted">Each dot is a city. Across is its median sale price and up is its mean. The dashed line marks mean equal to median, so a dot above the line has a mean above its median. The highlighted dot has the largest gap. Hover over a dot for its figures. Every city is in the table below. The axis starts at $0 because this question uses every row, including the $0 sale.</p>
+      <h3>Median and mean sale price, by city</h3>
       <div class="table-wrap">
       <svg id="q2-chart" class="scatter" role="img" aria-label="Scatter plot of median sale price against mean sale price for every city. Dots above the dashed line have a mean above their median."></svg>
       </div>
@@ -600,21 +670,21 @@
       <h2>Q4. How did each campus area's median sale price change from 2024 to 2025?</h2>
       <p id="q4-answer" class="answer"></p>
       <p id="q4-note" class="muted"></p>
-      <ol id="q4-chart" class="bars" aria-label="Percent change in median sale price, 2024 to 2025, by campus area"></ol>
+      <ol id="q4-chart" data-axis="Campus area|Change in median sale price, 2024 to 2025" class="bars" aria-label="Percent change in median sale price, 2024 to 2025, by campus area"></ol>
     </section>
 
     <section id="q5" class="q" data-chart="horizontal bars" hidden>
       <h2>Q5. What is the median days on market in each campus area?</h2>
       <p id="q5-answer" class="answer"></p>
       <p id="q5-note" class="muted"></p>
-      <ol id="q5-chart" class="bars" aria-label="Median days on market by campus area, slowest first"></ol>
+      <ol id="q5-chart" data-axis="Campus area|Median days on market" class="bars" aria-label="Median days on market by campus area, slowest first"></ol>
     </section>
 
     <section id="q6" class="q" data-chart="horizontal bars" hidden>
       <h2>Q6. What is total annual property tax as a percent of total sale price in each campus area?</h2>
       <p id="q6-answer" class="answer"></p>
       <p id="q6-note" class="muted"></p>
-      <ol id="q6-chart" class="bars" aria-label="Annual property tax as a percent of sale price, by campus area, highest first"></ol>
+      <ol id="q6-chart" data-axis="Campus area|Annual tax as a percent of sale price" class="bars" aria-label="Annual property tax as a percent of sale price, by campus area, highest first"></ol>
     </section>
 
     <section id="q7" class="q" data-chart="horizontal bars" hidden>
@@ -626,7 +696,7 @@
       </form>
       <p id="q7-answer" class="answer"></p>
       <p id="q7-note" class="muted"></p>
-      <ol id="q7-chart" class="bars" aria-label="Median sale price by city for the chosen bedroom count, lowest first"></ol>
+      <ol id="q7-chart" data-axis="City|Median sale price" class="bars" aria-label="Median sale price by city for the chosen bedroom count, lowest first"></ol>
     </section>
 
     <section id="q8" class="q" data-chart="horizontal bars" hidden>
@@ -641,7 +711,7 @@
       </form>
       <p id="q8-answer" class="answer"></p>
       <p id="q8-note" class="muted"></p>
-      <ol id="q8-chart" class="bars" aria-label="Median days on market by city for the chosen price range, shortest first"></ol>
+      <ol id="q8-chart" data-axis="City|Median days on market" class="bars" aria-label="Median days on market by city for the chosen price range, shortest first"></ol>
     </section>
 
     <section id="q9" class="q" data-chart="vertical columns" hidden>
@@ -656,7 +726,7 @@
       </form>
       <p id="q9-answer" class="answer"></p>
       <p id="q9-note" class="muted"></p>
-      <ol id="q9-chart" class="columns" aria-label="Sales by month for the chosen city and year"></ol>
+      <ol id="q9-chart" data-axis="Month|Number of sales" class="columns" aria-label="Sales by month for the chosen city and year"></ol>
     </section>
 
     <section id="q10" class="q" data-chart="none (answer only)" hidden>
@@ -937,7 +1007,39 @@
       return { rows: rows, malformed: malformed };
     }
 
+    // Each chart gets a visible title (its aria-label) and axis labels (its data-axis: "category|value").
+    function chartHead(listEl, extraClass) {
+      var id = listEl.id + '-head';
+      var head = document.getElementById(id);
+      if (!head) {
+        head = document.createElement('div');
+        head.id = id;
+        listEl.parentNode.insertBefore(head, listEl);
+      }
+      head.className = 'chart-head ' + extraClass;
+      head.textContent = '';
+      var title = document.createElement('p');
+      title.className = 'chart-title';
+      title.textContent = listEl.getAttribute('aria-label') || '';
+      var parts = (listEl.getAttribute('data-axis') || '|').split('|');
+      var axis = document.createElement('p');
+      axis.className = 'axis-row';
+      var left = document.createElement('span');
+      left.textContent = parts[0];
+      var right = document.createElement('span');
+      right.textContent = parts[1];
+      axis.appendChild(left);
+      if (extraClass === 'bars-head') {
+        // The bar grid has three columns: label, bar and value. The value label goes in the last one.
+        axis.appendChild(document.createElement('span'));
+      }
+      axis.appendChild(right);
+      head.appendChild(title);
+      head.appendChild(axis);
+    }
+
     function renderBars(listEl, items) {
+      chartHead(listEl, 'bars-head');
       listEl.textContent = '';
       if (items.length === 0) { return; }
       var maxAbs = Math.max.apply(null, items.map(function (it) { return Math.abs(it.value); })) || 1;
@@ -969,6 +1071,7 @@
 
     // Vertical columns, one per item, labelled underneath.
     function renderColumns(listEl, items) {
+      chartHead(listEl, 'columns-head');
       listEl.textContent = '';
       if (items.length === 0) { return; }
       var max = Math.max.apply(null, items.map(function (it) { return it.value; })) || 1;
@@ -1033,8 +1136,8 @@
         q1[1].name + ' is next at ' + money(q1[1].median) + ' from ' + count(q1[1].n) + ' sales.');
       setText('q1-note',
         'Each bar is the median valid sale price for one city, with its number of sales. Highest first.');
-      renderBars(document.getElementById('q1-chart'), q1.map(function (c, i) {
-        return { label: c.name, value: c.median, top: i === 0, text: money(c.median) + ' from ' + count(c.n) + ' sales' };
+      renderBars(document.getElementById('q1-chart'), q1.map(function (c) {
+        return { label: c.name, value: c.median, top: c.median === q1[0].median, text: money(c.median) + ' from ' + count(c.n) + ' sales' };
       }));
     }
 
@@ -1054,6 +1157,33 @@
       var steps = [1, 2, 2.5, 5, 10];
       for (var i = 0; i < steps.length; i++) { if (steps[i] * mag >= raw) { return steps[i] * mag; } }
       return 10 * mag;
+    }
+
+    function tipEl() {
+      var tip = document.getElementById('chart-tip');
+      if (!tip) {
+        tip = document.createElement('div');
+        tip.id = 'chart-tip';
+        tip.className = 'chart-tip';
+        tip.setAttribute('role', 'tooltip');
+        document.body.appendChild(tip);
+      }
+      return tip;
+    }
+    function showTip(text, x, y) {
+      var tip = tipEl();
+      tip.textContent = text;
+      tip.classList.add('show');
+      moveTip(x, y);
+    }
+    function moveTip(x, y) {
+      var tip = tipEl();
+      tip.style.left = Math.max(8, Math.min(x + 14, window.innerWidth - 270)) + 'px';
+      tip.style.top = (y + 14) + 'px';
+    }
+    function hideTip() {
+      var tip = document.getElementById('chart-tip');
+      if (tip) { tip.classList.remove('show'); }
     }
 
     function renderScatter(svg, points, xLabel, yLabel) {
@@ -1101,10 +1231,16 @@
         transform: 'rotate(-90 18 ' + (T + H - B) / 2 + ')' }, yLabel);
 
       points.forEach(function (p) {
-        var dot = el('circle', { cx: sx(p.x), cy: sy(p.y), r: p.top ? 8 : 6, 'class': 'sc-dot' + (p.top ? ' top' : '') });
-        var title = document.createElementNS(NS, 'title');
-        title.textContent = p.title;
-        dot.appendChild(title);
+        var dot = el('circle', { cx: sx(p.x), cy: sy(p.y), r: p.top ? 8 : 6, 'class': 'sc-dot' + (p.top ? ' top' : ''),
+          tabindex: 0, role: 'img', 'aria-label': p.title });
+        dot.addEventListener('mouseenter', function (e) { showTip(p.title, e.clientX, e.clientY); });
+        dot.addEventListener('mousemove', function (e) { moveTip(e.clientX, e.clientY); });
+        dot.addEventListener('mouseleave', hideTip);
+        dot.addEventListener('focus', function () {
+          var r = dot.getBoundingClientRect();
+          showTip(p.title, r.left + r.width / 2, r.top);
+        });
+        dot.addEventListener('blur', hideTip);
       });
 
       // Labels: the highlighted point first, then the rest where a label fits without covering another.
@@ -1776,7 +1912,12 @@
       }
       msg.className = 'summary';
       var rows = VALID.filter(function (r) { return matches(r, S, {}); });
-      msg.textContent = describeFilters(S) + ' ' + count(rows.length) + ' valid sales match.';
+      if (rows.length === 0) {
+        msg.textContent = 'No sales match these filters. Try a wider price range, or reset the filters to see every city.';
+        msg.className = 'summary warn';
+      } else {
+        msg.textContent = describeFilters(S) + ' ' + count(rows.length) + ' valid sales match.';
+      }
 
       var med = median(rows, 'price');
       DOM['k-sales'].textContent = count(rows.length);
@@ -1918,6 +2059,15 @@
     }
 
     // Map: markers sit at the median latitude and longitude of each area's sales (all rows with coordinates).
+    function cssVar(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+
+    // Marker colours come from the palette, so they change with the theme.
+    function refreshMapColors() {
+      Object.keys(MARKERS).forEach(function (key) {
+        MARKERS[key].setStyle({ fillColor: key.indexOf('city:') === 0 ? cssVar('--bar') : cssVar('--bar-top') });
+      });
+    }
+
     function initMap() {
       var note = document.getElementById('map-note');
       if (typeof L === 'undefined') {
@@ -1948,7 +2098,7 @@
       Object.keys(cityPts).forEach(function (name) {
         var c = centroid(cityPts[name]);
         bounds.push(c);
-        var m = L.circleMarker(c, { radius: 6, color: '#ffffff', weight: 1.5, fillColor: '#4a7c99', fillOpacity: 0.95 }).addTo(MAP);
+        var m = L.circleMarker(c, { radius: 6, color: '#ffffff', weight: 1.5, fillColor: cssVar('--bar'), fillOpacity: 0.95 }).addTo(MAP);
         m.bindTooltip('City: ' + name);
         m.on('click', function () { selectArea('city:' + name); });
         MARKERS['city:' + name] = m;
@@ -1956,7 +2106,7 @@
       Object.keys(campusPts).forEach(function (name) {
         var c = centroid(campusPts[name]);
         bounds.push(c);
-        var m = L.circleMarker(c, { radius: 11, color: '#ffffff', weight: 2, fillColor: '#b5532b', fillOpacity: 0.95 }).addTo(MAP);
+        var m = L.circleMarker(c, { radius: 11, color: '#ffffff', weight: 2, fillColor: cssVar('--bar-top'), fillOpacity: 0.95 }).addTo(MAP);
         m.bindTooltip('Campus area: ' + name);
         m.on('click', function () { selectArea('campus:' + name); });
         MARKERS['campus:' + name] = m;
@@ -2040,6 +2190,7 @@
         document.documentElement.setAttribute('data-theme', next);
         try { localStorage.setItem('home-sales-theme', next); } catch (e) { /* storage blocked: the choice lasts this visit */ }
         paintThemeButton();
+        refreshMapColors();
       });
     }
 
@@ -2438,6 +2589,7 @@
 
     (function start() {
       var status = document.getElementById('status');
+      status.textContent = 'Loading the sales file…';
       fetch(DATA_URL)
         .then(function (res) {
           if (!res.ok) { throw new Error('HTTP ' + res.status); }
