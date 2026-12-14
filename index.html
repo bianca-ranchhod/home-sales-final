@@ -550,6 +550,31 @@
       <p id="q10-note" class="muted"></p>
     </section>
 
+    <section id="insights" class="explore" hidden aria-labelledby="insights-title">
+      <h2 id="insights-title">Insights</h2>
+      <article id="p1" aria-labelledby="p1-title">
+        <h3 id="p1-title">P1. Data Quality</h3>
+        <p><span id="p1-rep-rows"></span> sales share an address with another sale, at <span id="p1-rep-addrs"></span> addresses. The source records no unit numbers. <span id="p1-sc-rows"></span> of these sales are in <span id="p1-sc-addrs"></span> State College buildings, and the data sheet describes them as separate condo or apartment units. The clearest case is 456 E Beaver Ave, with <span id="p1-beaver"></span> sales. The page never removes rows by address. Each sale is keyed by its listing id, and all <span id="p1-ids"></span> ids are unique.</p>
+        <p>Repeated-address sales are <span id="p1-share"></span> of valid sales. The top city is still <span id="p1-top"></span>, at <span id="p1-top-med"></span>. Cities that change rank: <span id="p1-rank-b"></span> when one sale per address is kept, and <span id="p1-rank-c"></span> when every repeated-address sale is dropped. State College's median and mean do move, as the table shows.</p>
+        <div class="table-wrap">
+          <table id="p1-table">
+            <caption>State College sales under three rules (valid prices only)</caption>
+            <thead>
+              <tr>
+                <th scope="col">Rule</th>
+                <th scope="col">Sales</th>
+                <th scope="col">Median</th>
+                <th scope="col">Mean</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p>A repeated address is not a building's unit count. It shows only the units that sold in the collection window. Parcel numbers tell units apart, but they also repeat: <span id="p1-par-n"></span> parcel numbers appear on more than one sale. <span id="p1-same-g"></span> groups (<span id="p1-same-rows"></span> sales) share a parcel, sale date and price, and <span id="p1-same-diff"></span> of those groups list two different address spellings. They look like one sale recorded twice. <span id="p1-other"></span> other sales share a parcel but differ in date or price, and may be resales.</p>
+        <p>The source does not show whether the <span id="p1-pairs-n"></span> pairs of sales at one address (<span id="p1-pairs-rows"></span> sales, in <span id="p1-pairs-places"></span>) are one home sold twice or two homes at one address, so every row is kept. The likely duplicate sales are not removed, and their effect on the rankings has not been measured.</p>
+      </article>
+    </section>
+
     <section id="methods" class="explore" hidden aria-labelledby="methods-title">
       <h2 id="methods-title">Data and methods</h2>
       <h3>Dataset</h3>
@@ -715,7 +740,9 @@
         miles: col('miles_to_campus'), tax: col('tax_annual_amount'),
         living: col('living_area_sqft'), garage: col('has_garage'),
         basement: col('has_basement'), fireplace: col('has_fireplace'),
-        lat: col('latitude'), lon: col('longitude')
+        lat: col('latitude'), lon: col('longitude'),
+        listing: col('listing_id'), address: col('address_street'),
+        zip: col('zipcode'), parcel: col('parcel_number')
       };
       var rows = [];
       var malformed = 0;
@@ -747,7 +774,11 @@
           basement: toNumber(f[c.basement]),
           fireplace: toNumber(f[c.fireplace]),
           lat: toNumber(f[c.lat]),
-          lon: toNumber(f[c.lon])
+          lon: toNumber(f[c.lon]),
+          listing: f[c.listing].trim(),
+          address: f[c.address].trim(),
+          zip: f[c.zip].trim(),
+          parcel: f[c.parcel].trim()
         });
       }
       return { rows: rows, malformed: malformed };
@@ -1763,6 +1794,103 @@
 
     // Methods section ---------------------------------------------------------
 
+    // P1. Data quality ----------------------------------------------------------
+
+    function addressKey(r) { return [r.address, r.place, r.zip].join('\u0001'); }
+    function parcelSaleKey(r) { return [r.parcel, r.saleDate, r.price].join('\u0001'); }
+
+    // City medians and means, highest median first. Ties sort by name.
+    function cityStats(list) {
+      var stats = Array.from(groupBy(list, function (r) { return r.place; }).entries()).map(function (e) {
+        var prices = e[1].map(function (r) { return r.price; });
+        return { place: e[0], n: prices.length, median: medianOf(prices), mean: meanOf(prices) };
+      });
+      stats.sort(function (a, b) { return (b.median - a.median) || byText(a.place, b.place); });
+      return stats;
+    }
+
+    function renderP1(rows, valid) {
+      var SC = 'State College, PA';
+      function fill(id, text) { document.getElementById(id).textContent = text; }
+
+      // Repeated addresses across all rows
+      var repeated = Array.from(groupBy(rows, addressKey).values()).filter(function (g) { return g.length > 1; });
+      var repeatedRows = repeated.reduce(function (n, g) { return n + g.length; }, 0);
+      var scRepeated = repeated.filter(function (g) { return g[0].place === SC; });
+      var scRepeatedRows = scRepeated.reduce(function (n, g) { return n + g.length; }, 0);
+      var pairs = repeated.filter(function (g) { return g.length === 2 && g[0].place !== SC; });
+      var pairRows = pairs.reduce(function (n, g) { return n + g.length; }, 0);
+      var pairPlaces = Array.from(new Set(pairs.map(function (g) { return g[0].place; }))).sort(byText);
+      var beaver = repeated.filter(function (g) { return g[0].address === '456 E Beaver Ave' && g[0].place === SC; });
+      var listingIds = new Set(rows.map(function (r) { return r.listing; }));
+
+      // Parcel numbers across all rows that have one
+      var withParcel = rows.filter(function (r) { return r.parcel !== ''; });
+      var repeatedParcels = Array.from(groupBy(withParcel, function (r) { return r.parcel; }).values())
+        .filter(function (g) { return g.length > 1; });
+      var parcelRows = repeatedParcels.reduce(function (n, g) { return n + g.length; }, 0);
+      var sameSale = Array.from(groupBy(withParcel, parcelSaleKey).values()).filter(function (g) { return g.length > 1; });
+      var sameSaleRows = sameSale.reduce(function (n, g) { return n + g.length; }, 0);
+      var sameSaleDiffAddr = sameSale.filter(function (g) {
+        return new Set(g.map(function (r) { return r.address; })).size > 1;
+      }).length;
+
+      // Three rules, valid prices only
+      var validGroups = groupBy(valid, addressKey);
+      var ruleB = Array.from(validGroups.values()).map(function (g) { return g[0]; });
+      var ruleC = valid.filter(function (r) { return validGroups.get(addressKey(r)).length === 1; });
+      var cityA = cityStats(valid);
+      var cityB = cityStats(ruleB);
+      var cityC = cityStats(ruleC);
+      var rankOf = function (list) {
+        var m = new Map();
+        list.forEach(function (s, i) { m.set(s.place, i + 1); });
+        return m;
+      };
+      var rankA = rankOf(cityA), rankB = rankOf(cityB), rankC = rankOf(cityC);
+      function changed(other) {
+        return cityA.filter(function (s) { return rankA.get(s.place) !== other.get(s.place); }).length;
+      }
+
+      fill('p1-rep-rows', count(repeatedRows));
+      fill('p1-rep-addrs', count(repeated.length));
+      fill('p1-sc-rows', count(scRepeatedRows));
+      fill('p1-sc-addrs', count(scRepeated.length));
+      fill('p1-beaver', count(beaver.length ? beaver[0].length : 0));
+      fill('p1-ids', count(listingIds.size));
+      fill('p1-share', pct((valid.length - ruleC.length) / valid.length * 100));
+      fill('p1-top', cityA[0].place);
+      fill('p1-top-med', money(cityA[0].median));
+      fill('p1-rank-b', count(changed(rankB)) + ' of ' + count(cityA.length));
+      fill('p1-rank-c', count(changed(rankC)) + ' of ' + count(cityA.length));
+      fill('p1-par-n', count(repeatedParcels.length));
+      fill('p1-same-g', count(sameSale.length));
+      fill('p1-same-rows', count(sameSaleRows));
+      fill('p1-same-diff', count(sameSaleDiffAddr));
+      fill('p1-other', count(parcelRows - sameSaleRows));
+      fill('p1-pairs-n', count(pairs.length));
+      fill('p1-pairs-rows', count(pairRows));
+      fill('p1-pairs-places', joinNames(pairPlaces));
+
+      var tbody = document.querySelector('#p1-table tbody');
+      tbody.textContent = '';
+      [
+        ['A. Every sale (the page\'s rule)', valid, cityA],
+        ['B. One sale per address kept', ruleB, cityB],
+        ['C. Every repeated-address sale dropped', ruleC, cityC]
+      ].forEach(function (row) {
+        var s = row[2].filter(function (x) { return x.place === SC; })[0];
+        var tr = document.createElement('tr');
+        [row[0], count(s.n), money(s.median), money(s.mean)].forEach(function (text, i) {
+          var td = document.createElement(i === 0 ? 'th' : 'td');
+          if (i === 0) { td.scope = 'row'; }
+          td.textContent = text;
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+    }
+
     function renderMethods(rows, valid, all, tooLow, tooHigh) {
       var noDates = valid.filter(function (r) { return isNaN(r.dom); }).length;
       var noList = valid.filter(function (r) { return !r.listDate; }).length;
@@ -1936,8 +2064,9 @@
       initMap();
       wireQuestions(rows, valid, all);
       renderMethods(rows, valid, all, tooLow, tooHigh);
+      renderP1(rows, valid);
 
-      ['explore', 'map-section', 'charts', 'compare', 'q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7', 'q8', 'q9', 'q10', 'methods']
+      ['explore', 'map-section', 'charts', 'compare', 'q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7', 'q8', 'q9', 'q10', 'insights', 'methods']
         .forEach(function (id) { document.getElementById(id).hidden = false; });
       onChange();
     }
