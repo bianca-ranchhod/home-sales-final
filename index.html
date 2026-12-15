@@ -383,6 +383,7 @@
     <ul>
       <li><a href="#campuses">Campuses</a></li>
       <li><a href="#explore">Explore</a></li>
+      <li><a href="#results">Results</a></li>
       <li><a href="#map-section">Map</a></li>
       <li><a href="#q1">Questions</a></li>
       <li><a href="#insights">Insights</a></li>
@@ -544,25 +545,8 @@
       </div>
     </section>
 
-    <section id="map-section" class="explore" hidden aria-labelledby="map-title">
-      <h2 id="map-title">Map of campus areas and cities</h2>
-      <p class="muted">Each large orange marker is a campus area and each small blue marker is a city. Each marker sits at the median latitude and longitude of that area's sales. Click a marker to filter the page to that area.</p>
-      <div id="map" role="region" aria-label="Map of campus areas and cities"></div>
-      <p id="map-note" class="muted"></p>
-      <div class="map-legend">
-        <span><span class="dot campus"></span>Campus area</span>
-        <span><span class="dot city"></span>City</span>
-        <button id="map-reset" class="btn" type="button">Show all areas</button>
-      </div>
-    </section>
-
-    <section id="charts" class="explore" hidden aria-labelledby="charts-title">
-      <h2 id="charts-title">Charts and results for the filters</h2>
-      <h3>Median sale price by city</h3>
-      <ol id="ex-price-chart" data-axis="City|Median sale price" class="bars" aria-label="Median sale price by city, for the filters"></ol>
-      <h3>Sales by year of sale</h3>
-      <p class="muted">Counts ignore the year filter, so every year shows.</p>
-      <ol id="ex-year-chart" data-axis="Year of sale|Number of sales" class="columns" aria-label="Sales by year, for the other filters"></ol>
+    <section id="results" class="explore" hidden aria-labelledby="results-title">
+      <h2 id="results-title">Results for the filters</h2>
       <h3>Results by city</h3>
       <p id="ex-note" class="muted"></p>
       <div class="table-wrap">
@@ -581,6 +565,27 @@
           <tbody id="ex-tbody"></tbody>
         </table>
       </div>
+    </section>
+
+    <section id="map-section" class="explore" hidden aria-labelledby="map-title">
+      <h2 id="map-title">Map of campus areas and cities</h2>
+      <p class="muted">Each large orange marker is a campus area and each small blue marker is a city. Each marker sits at the median latitude and longitude of that area's sales. Click a marker to filter the page to that area.</p>
+      <div id="map" role="region" aria-label="Map of campus areas and cities"></div>
+      <p id="map-note" class="muted"></p>
+      <div class="map-legend">
+        <span><span class="dot campus"></span>Campus area</span>
+        <span><span class="dot city"></span>City</span>
+        <button id="map-reset" class="btn" type="button">Show all areas</button>
+      </div>
+    </section>
+
+    <section id="charts" class="explore" hidden aria-labelledby="charts-title">
+      <h2 id="charts-title">Charts for the filters</h2>
+      <h3>Median sale price by city</h3>
+      <ol id="ex-price-chart" data-axis="City|Median sale price" class="bars" aria-label="Median sale price by city, for the filters"></ol>
+      <h3>Sales by year of sale</h3>
+      <p class="muted">Counts ignore the year filter, so every year shows.</p>
+      <ol id="ex-year-chart" data-axis="Year of sale|Number of sales" class="columns" aria-label="Sales by year, for the other filters"></ol>
     </section>
 
     <section id="compare" class="explore" hidden aria-labelledby="compare-title">
@@ -2582,7 +2587,7 @@
       renderCampusCounts();
       wireCampuses();
 
-      ['explore', 'map-section', 'charts', 'compare', 'q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7', 'q8', 'q9', 'q10', 'insights', 'methods']
+      ['explore', 'results', 'map-section', 'charts', 'compare', 'q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7', 'q8', 'q9', 'q10', 'insights', 'methods']
         .forEach(function (id) { document.getElementById(id).hidden = false; });
       onChange();
     }
