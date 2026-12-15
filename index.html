@@ -670,7 +670,7 @@
       <h2>Q4. How did each campus area's median sale price change from 2024 to 2025?</h2>
       <p id="q4-answer" class="answer"></p>
       <p id="q4-note" class="muted"></p>
-      <ol id="q4-chart" data-axis="Campus area|Change in median sale price, 2024 to 2025" class="bars" aria-label="Percent change in median sale price, 2024 to 2025, by campus area"></ol>
+      <ol id="q4-chart" data-axis="Campus area|Percent change in median sale price, with the 2024 and 2025 medians" class="bars" aria-label="Percent change in median sale price, 2024 to 2025, by campus area"></ol>
     </section>
 
     <section id="q5" class="q" data-chart="horizontal bars" hidden>
@@ -1414,11 +1414,11 @@
       }
       setText('q4-answer', text);
       setText('q4-note',
-        'Median valid sale price in each calendar year of the sale date. Percent change = (2025 median minus 2024 median) divided by the 2024 median.');
+        'Median valid sale price in each calendar year of the sale date. Percent change = (2025 median minus 2024 median) divided by the 2024 median. Largest increase first; the highlighted bar is the largest increase.');
       renderBars(document.getElementById('q4-chart'), rows.map(function (r, i) {
         return {
           label: r.name, value: r.change, top: i === 0,
-          text: signedPct(r.change) + ' (' + count(r.n24) + ' sales in 2024, ' + count(r.n25) + ' in 2025)'
+          text: signedPct(r.change) + ': ' + money(r.m24) + ' in 2024, ' + money(r.m25) + ' in 2025'
         };
       }));
     }
